@@ -639,6 +639,8 @@ MibSCutGenerator::intersectionCuts(BcpsConstraintPool &conPool,
 		isTimeLimReached = false;
     bool foundSolution(false);
     double startTime, endTime;
+    // The directions found at the previous point
+    feasImprDirs_.clear();
     if (improvingDirectionType == MibSImprovingDirectionTypeOptSol) {
 
       startTime = localModel_->broker_->subTreeTimer().getTime();
@@ -700,9 +702,9 @@ MibSCutGenerator::intersectionCuts(BcpsConstraintPool &conPool,
 		    goto TERM_INTERSECTIONCUT;
                 }                   
 		std::vector<std::vector<double> > rowTimesRays;
-		intersectionFound = getAlphaImprovingDirectionIC(extRay, uselessIneqs, lowerLevelSol,
-							 numStruct, numNonBasic, lpSol, alpha,
-							 rowTimesRays);
+		intersectionFound = chooseImprovingDirection(extRay, isBasic, uselessIneqs, lowerLevelSol,
+							     numStruct, numNonBasic, lpSol, alpha,
+							     rowTimesRays);
 
           localModel_->cutStats.intersectionSuccess += intersectionFound;
 
@@ -6966,6 +6968,102 @@ makeImprovingDirection(const double *w, const double *G2w, int lRows, int lCols)
 }
 
 //#############################################################################
+/** Write w in the dense arrays that the cut is built from **/
+static void
+loadImprovingDirection(const IMPROVING_DIRECTION &w, double *uselessIneqs,
+                       double *improvingDir, int lRows, int lCols)
+{
+  CoinZeroN(uselessIneqs, lRows + 2 * lCols);
+  CoinZeroN(improvingDir, lCols);
+  for (size_t i = 0; i < w.idx.size(); i++){
+    improvingDir[w.idx[i]] = w.vals[i];
+  }
+  for (size_t i = 0; i < w.uselessIneqsIdx.size(); i++){
+    uselessIneqs[w.uselessIneqsIdx[i]] = w.uselessIneqsVals[i];
+  }
+}
+
+//#############################################################################
+void
+MibSCutGenerator::measureCut(const MibSRays &extRay, const int *isBasic,
+                             const std::vector<double> &alpha,
+                             int &numBlocked, double &depth) const
+{
+  double sumSquares(0.0);
+
+  numBlocked = 0;
+  for (size_t i = 0; i < alpha.size(); i++){
+    if (alpha[i] < 0) continue;
+    numBlocked++;
+    double coeff = 1 / alpha[i];
+    // intersectionCuts() lowers the coefficient of an integer nonbasic
+    // variable to 1
+    const int col = extRay.getOwnIndex(i);
+    if (col >= 0 && isBasic[col] < 1 && localModel_->solver()->isInteger(col)){
+      coeff = CoinMin(coeff, 1.0);
+    }
+    sumSquares += coeff * coeff;
+  }
+  depth = 1 / sqrt(sumSquares);
+}
+
+//#############################################################################
+bool
+MibSCutGenerator::chooseImprovingDirection(const MibSRays &extRay,
+                                           const int *isBasic,
+                                           double *uselessIneqs,
+                                           double *improvingDir,
+                                           int numStruct, int numNonBasic,
+                                           double *lpSol,
+                                           std::vector<double> &alpha,
+                                           std::vector<std::vector<double> > &rowTimesRays)
+{
+  const int choice = localModel_->MibSPar_->entry(MibSParams::improvingDirectionChoice);
+  const int lCols(localModel_->getLowerDim());
+  const int lRows(localModel_->getLowerRowNum());
+  const size_t numCands(feasImprDirs_.size());
+
+  if (choice != MibSImprovingDirectionChoiceFewestRays || numCands < 2){
+    if (choice == MibSImprovingDirectionChoiceRandom && numCands > 1){
+      loadImprovingDirection(feasImprDirs_[randomChoice_() % numCands],
+                             uselessIneqs, improvingDir, lRows, lCols);
+    }
+    return getAlphaImprovingDirectionIC(extRay, uselessIneqs, improvingDir,
+                                        numStruct, numNonBasic, lpSol, alpha,
+                                        rowTimesRays);
+  }
+
+  size_t best(0);
+  int numBlocked(0), bestNumBlocked(0);
+  double depth(0.0), bestDepth(0.0);
+  std::vector<double> candAlpha(numNonBasic);
+
+  for (size_t c = 0; c < numCands; c++){
+    loadImprovingDirection(feasImprDirs_[c], uselessIneqs, improvingDir,
+                           lRows, lCols);
+    if (!getAlphaImprovingDirectionIC(extRay, uselessIneqs, improvingDir,
+                                      numStruct, numNonBasic, lpSol, candAlpha,
+                                      rowTimesRays)){
+      // No ray is blocked: the bilevel free set contains the whole cone, and
+      // the node has been marked for pruning
+      return false;
+    }
+    measureCut(extRay, isBasic, candAlpha, numBlocked, depth);
+    if (c == 0 || numBlocked < bestNumBlocked ||
+        (numBlocked == bestNumBlocked && depth > bestDepth)){
+      best = c;
+      bestNumBlocked = numBlocked;
+      bestDepth = depth;
+      alpha = candAlpha;
+    }
+  }
+  loadImprovingDirection(feasImprDirs_[best], uselessIneqs, improvingDir,
+                         lRows, lCols);
+
+  return true;
+}
+
+//#############################################################################
 /** Repair-driven local search. It builds w from unit steps +-e_j, and takes
     only steps that repair what is wrong with the current w: if a constraint
     is violated, one of the remaining steps must reduce its left-hand side,
@@ -7764,7 +7862,6 @@ bool MibSCutGenerator::findImprovingDirectionLocalSearch(
         }
       }
     }
-    feasImprDirs_.clear();
   } 
 
   delete[] AGxy;

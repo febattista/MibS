@@ -76,6 +76,7 @@ class MibSParams : public AlpsParameterSet {
      useImprovingDirectionIC,
      //  feb233
      improvingDirectionType,
+     improvingDirectionChoice,
      localSearchType,
      maxNeighborhoodSize,
      maxFeasImprovingDirections,

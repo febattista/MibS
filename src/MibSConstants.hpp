@@ -128,6 +128,19 @@ enum MibSLocalSearchType{
 
 //#############################################################################
 
+/** Which of the improving directions found at a point gives the cut: the one
+    with fewest nonzeros (then fewest inequalities in the bilevel free set),
+    the one that blocks the fewest rays (then the deepest cut), or a random one.
+    The last one is only a baseline for experiments **/
+enum MibSImprovingDirectionChoice{
+    MibSImprovingDirectionChoiceNotSet = -1,
+    MibSImprovingDirectionChoiceSparsest,
+    MibSImprovingDirectionChoiceFewestRays,
+    MibSImprovingDirectionChoiceRandom
+};
+
+//#############################################################################
+
 enum MibSIDICGenStrategy{
     MibSIDICGenStrategyNotSet = -1,
     MibSIDICGenStrategyAlways,

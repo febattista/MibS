@@ -208,6 +208,9 @@ MibSParams::createKeywordList() {
    keys_.push_back(make_pair(std::string("MibS_improvingDirectionType"),
               AlpsParameter(AlpsIntPar, improvingDirectionType)));
    
+   keys_.push_back(make_pair(std::string("MibS_improvingDirectionChoice"),
+              AlpsParameter(AlpsIntPar, improvingDirectionChoice)));
+
    keys_.push_back(make_pair(std::string("MibS_localSearchType"),
               AlpsParameter(AlpsIntPar, localSearchType)));
 
@@ -430,6 +433,8 @@ MibSParams::setDefaultEntries() {
    // feb223
 
    setEntry(improvingDirectionType, MibSImprovingDirectionTypeNotSet);
+
+   setEntry(improvingDirectionChoice, MibSImprovingDirectionChoiceSparsest);
 
    setEntry(localSearchType, MibSLocalSearchTypeEnumerate);
 

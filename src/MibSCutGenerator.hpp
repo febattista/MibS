@@ -19,6 +19,7 @@
 #include "MibSModel.hpp"
 
 #include <algorithm>
+#include <random>
 #include <vector>
 
 //#############################################################################
@@ -126,6 +127,9 @@ class MibSCutGenerator : public BlisConGenerator {
   std::vector<std::vector<double>> allOrdDirs_;
   /** Order of LL variables indices to pick during LocalSearch **/
   int    *ordlColIndices_;        
+  /** Generator for the random choice of a direction. Its seed is fixed, so
+      that runs can be repeated **/
+  std::mt19937 randomChoice_;
     
  public:
    
@@ -215,6 +219,23 @@ class MibSCutGenerator : public BlisConGenerator {
                                       int numStruct, int numNonBasic, double* lpSol,
                                       std::vector<double> &alphaVec,
                                       std::vector<std::vector<double> > &rowTimesRays);
+
+    /** Number of rays that the bilevel free set blocks, and depth of the cut:
+        its distance from the LP solution in the space of the nonbasic
+        variables, with the coefficients as they are in the final cut **/
+    void measureCut(const MibSRays &extRay, const int *isBasic,
+                    const std::vector<double> &alpha,
+                    int &numBlocked, double &depth) const;
+
+    /** Choose one of the directions in feasImprDirs_ according to
+        improvingDirectionChoice and compute the step length alpha along each
+        ray. uselessIneqs and improvingDir hold the first direction on entry
+        and the chosen one on return. Return false if no ray is blocked **/
+    bool chooseImprovingDirection(const MibSRays &extRay, const int *isBasic,
+                                  double *uselessIneqs, double *improvingDir,
+                                  int numStruct, int numNonBasic, double *lpSol,
+                                  std::vector<double> &alpha,
+                                  std::vector<std::vector<double> > &rowTimesRays);
 
     /** Helper function for hypercube IC*/
     void storeBestSolHypercubeIC(const double* lpSol, double optLowerObj,

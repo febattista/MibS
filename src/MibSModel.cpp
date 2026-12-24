@@ -4015,6 +4015,14 @@ MibSModel::adjustParameters()
           MibSPar()->setEntry(MibSParams::IDICGenStrategy,
                               MibSIDICGenStrategyAlways);
        }
+      // Param: "MibS_improvingDirectionChoice"
+      paramValue = MibSPar_->entry(MibSParams::improvingDirectionChoice);
+      if (paramValue < MibSImprovingDirectionChoiceSparsest ||
+          paramValue > MibSImprovingDirectionChoiceRandom){
+         MibSPar()->setEntry(MibSParams::improvingDirectionChoice,
+                     MibSImprovingDirectionChoiceSparsest);
+      }
+
       paramValue = MibSPar_->entry(MibSParams::improvingDirectionType);
 
       // Param: "MibS_maxNeighborhoodSize"
@@ -4426,6 +4434,15 @@ MibSModel::printProblemInfo(){
       if (paramValue == MibSImprovingDirectionTypeOptSol){
       std::cout << "Improving direction Opt Solution is on." << std::endl;
       } 
+      switch (MibSPar_->entry(MibSParams::improvingDirectionChoice)){
+       case MibSImprovingDirectionChoiceFewestRays:
+         std::cout << "Improving direction with the fewest blocked rays is chosen."
+                   << std::endl;
+         break;
+       case MibSImprovingDirectionChoiceRandom:
+         std::cout << "Improving direction is chosen at random." << std::endl;
+         break;
+      }
 	}
 
     if (MibSPar_->entry(MibSParams::useHypercubeIC) == PARAM_ON){
