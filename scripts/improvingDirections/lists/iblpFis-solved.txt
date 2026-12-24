@@ -1,0 +1,18 @@
+# Instances of iblpFis solved by at least one setting in the results of the ID paper
+enigma-0.100000
+enigma-0.500000
+enigma-0.900000
+l152lav-0.100000
+lseu-0.100000
+mod010-0.100000
+p0033-0.100000
+p0033-0.500000
+p0033-0.900000
+p0201-0.100000
+p0282-0.100000
+stein27-0.100000
+stein27-0.500000
+stein27-0.900000
+stein45-0.100000
+stein45-0.500000
+stein45-0.900000
