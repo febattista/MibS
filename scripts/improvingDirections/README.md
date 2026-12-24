@@ -25,9 +25,17 @@ Build MibS with [coinbrew](https://coin-or.github.io/coinbrew):
 ```
 wget https://raw.githubusercontent.com/coin-or/coinbrew/master/coinbrew
 chmod u+x coinbrew
-./coinbrew fetch https://github.com/febattista/MibS@improving-directions-1.3-ideas
-./coinbrew build MibS@improving-directions-1.3-ideas -b build -p "$PWD/dist" --tests none -j 8
+./coinbrew fetch --main-proj https://github.com/febattista/MibS \
+    --main-proj-version improving-directions-1.3-ideas --no-prompt
+./coinbrew build MibS -b build -p "$PWD/dist" --tests none -j 8 --no-prompt
 ```
+
+The branch cannot be given as `MibS@improving-directions-1.3-ideas`: because of the dot,
+coinbrew would look for a `stable` branch.
+
+On macOS, add `CC=gcc-12 CXX=g++-12` (from Homebrew) to the build command, since some
+dependencies do not compile with Apple's compiler. If the build stops with "Build failed"
+right after it installs a project, repeat the command: it continues from there.
 
 Get the instances, which are only in the branch of the ID paper:
 
