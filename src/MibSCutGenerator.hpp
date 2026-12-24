@@ -138,7 +138,8 @@ class MibSCutGenerator : public BlisConGenerator {
    /****************************************************************/
    //  feb223
    /** Helper function for enumerating ImprovingDirections **/
-   void generateNeighbors(int k, double *wLb, double *wUb, double *rhs);
+   void generateNeighbors(int k, double *wLb, double *wUb, double *rhs,
+                          bool &isTimeLimReached);
 
    /** Helper function for ImprovingDirectionIC **/
    bool findImprovingDirectionLocalSearch(double *uselessIneqs, double *improvingDir,

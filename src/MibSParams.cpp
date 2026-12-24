@@ -208,6 +208,9 @@ MibSParams::createKeywordList() {
    keys_.push_back(make_pair(std::string("MibS_improvingDirectionType"),
               AlpsParameter(AlpsIntPar, improvingDirectionType)));
    
+   keys_.push_back(make_pair(std::string("MibS_localSearchType"),
+              AlpsParameter(AlpsIntPar, localSearchType)));
+
    keys_.push_back(make_pair(std::string("MibS_maxNeighborhoodSize"),
               AlpsParameter(AlpsIntPar, maxNeighborhoodSize)));
    
@@ -427,6 +430,8 @@ MibSParams::setDefaultEntries() {
    // feb223
 
    setEntry(improvingDirectionType, MibSImprovingDirectionTypeNotSet);
+
+   setEntry(localSearchType, MibSLocalSearchTypeEnumerate);
 
    setEntry(maxNeighborhoodSize, PARAM_NOTSET);
 

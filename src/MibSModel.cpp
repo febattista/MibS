@@ -4030,6 +4030,12 @@ MibSModel::adjustParameters()
             MibSPar()->setEntry(MibSParams::maxNeighborhoodSize,
                         (3 < lowerDim_ ? 3 : lowerDim_));
          } 
+         // Param: "MibS_localSearchType"
+         if (MibSPar_->entry(MibSParams::localSearchType) !=
+             MibSLocalSearchTypeRepair){
+            MibSPar()->setEntry(MibSParams::localSearchType,
+                        MibSLocalSearchTypeEnumerate);
+         }
          // Param: "MibS_maxFeasImprovingDirections"
          if (MibSPar_->entry(MibSParams::maxFeasImprovingDirections) < 1){
             // Param not set or invalid.
@@ -4413,6 +4419,9 @@ MibSModel::printProblemInfo(){
 	if (MibSPar_->entry(MibSParams::useImprovingDirectionIC) == PARAM_ON){
       if (paramValue == MibSImprovingDirectionTypeLocalSearch){
       std::cout << "Improving direction Local Search is on." << std::endl;
+      if (MibSPar_->entry(MibSParams::localSearchType) == MibSLocalSearchTypeRepair){
+      std::cout << "Local Search is repair-driven." << std::endl;
+      }
       } else 
       if (paramValue == MibSImprovingDirectionTypeOptSol){
       std::cout << "Improving direction Opt Solution is on." << std::endl;

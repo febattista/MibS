@@ -95,6 +95,8 @@ MibS_auxiliaryInfoFile @top_srcdir@/data/general/random/int0sum_i0_10.aux
 #MibS_bilevelFreeSetTypeISIC            0
 #MibS_useImprovingDirectionIC         1
 #MibS_improvingDirectionType          0
+##### Local search: 0 tests all short directions, 1 builds them by repair
+#MibS_localSearchType                 0
 #MibS_maxNeighborhoodSize             -1
 #MibS_maxFeasImprovingDirections      10
 #MibS_useLocalSearchDepthLb           -1

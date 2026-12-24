@@ -118,6 +118,16 @@ enum MibSImprovingDirectionType{
 
 //#############################################################################
 
+/** How the local search looks for improving directions: test every vector
+    within the neighborhood, or take only steps that repair the current one **/
+enum MibSLocalSearchType{
+    MibSLocalSearchTypeNotSet = -1,
+    MibSLocalSearchTypeEnumerate,
+    MibSLocalSearchTypeRepair
+};
+
+//#############################################################################
+
 enum MibSIDICGenStrategy{
     MibSIDICGenStrategyNotSet = -1,
     MibSIDICGenStrategyAlways,
