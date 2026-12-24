@@ -130,6 +130,9 @@ class MibSCutGenerator : public BlisConGenerator {
   /** Generator for the random choice of a direction. Its seed is fixed, so
       that runs can be repeated **/
   std::mt19937 randomChoice_;
+  /** Number of points where several directions were found, counted only
+      when logImprovingDirectionFreq is on **/
+  int numChoices_;
     
  public:
    
@@ -192,6 +195,22 @@ class MibSCutGenerator : public BlisConGenerator {
     /** Add intersection cuts for general problems (IC: discrete, hypercube, tender: general) **/
     int intersectionCuts(BcpsConstraintPool &conPool,
 			 double *optLowerSolution, MibSIntersectionCutType ICType);
+    /** Write the intersection cut with step length alpha along each ray in the
+        space of the structural variables, with right-hand side cutUb.
+        Coefficients of integer nonbasic variables are lowered to 1 **/
+    void buildIntersectionCut(std::vector<double> alpha, const int *isBasic,
+                              const int *cstat, int numStruct, int numCols,
+                              std::vector<int> &indexList,
+                              std::vector<double> &valsList, double &cutUb) const;
+
+    /** Add each cut alone to a copy of the current LP and print its measures
+        and the new bound, one IDCAND line per cut: point, depth of the node,
+        direction (0 is the sparsest), number of directions, nonzeros,
+        inequalities, quality, blocked rays, depth of the cut, old bound, new
+        bound **/
+    void logCandidateCuts(const std::vector<CANDIDATE_CUT> &cuts,
+                          int nodeDepth) const;
+
     /** Helper function for IC*/
     bool findLowerLevelSolImprovingSolutionIC(double *uselessIneqs,
                                               double *lowerLevelSol,

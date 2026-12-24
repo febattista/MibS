@@ -58,6 +58,22 @@ using namespace chrono;
 // #define DEBUG_IMPROV_DIR
 
 //#############################################################################
+/** Write w in the dense arrays that the cut is built from **/
+static void
+loadImprovingDirection(const IMPROVING_DIRECTION &w, double *uselessIneqs,
+                       double *improvingDir, int lRows, int lCols)
+{
+  CoinZeroN(uselessIneqs, lRows + 2 * lCols);
+  CoinZeroN(improvingDir, lCols);
+  for (size_t i = 0; i < w.idx.size(); i++){
+    improvingDir[w.idx[i]] = w.vals[i];
+  }
+  for (size_t i = 0; i < w.uselessIneqsIdx.size(); i++){
+    uselessIneqs[w.uselessIneqsIdx[i]] = w.uselessIneqsVals[i];
+  }
+}
+
+//#############################################################################
 MibSCutGenerator::MibSCutGenerator(MibSModel *mibs)
 {
   localModel_ = mibs;
@@ -74,6 +90,7 @@ MibSCutGenerator::MibSCutGenerator(MibSModel *mibs)
   // feb223
   G2ColOrd_ = 0; 
   ordlColIndices_ = 0;
+  numChoices_ = 0;
   if (localModel_->MibSPar_->entry(MibSParams::maxFeasImprovingDirections) > 0)
     feasImprDirs_.reserve(localModel_->MibSPar_->entry(MibSParams::maxFeasImprovingDirections));
 
@@ -399,6 +416,9 @@ MibSCutGenerator::intersectionCuts(BcpsConstraintPool &conPool,
 
 	bool isTimeLimReached(false);
 
+	// The cuts of all directions found at this point, only to compare them
+	std::vector<CANDIDATE_CUT> candCuts;
+
 	const double * colLb = solver->getColLower();
 	const double * colUb = solver->getColUpper();
 
@@ -712,6 +732,34 @@ MibSCutGenerator::intersectionCuts(BcpsConstraintPool &conPool,
 		intersectionFound = chooseImprovingDirection(extRay, isBasic, uselessIneqs, lowerLevelSol,
 							     numStruct, numNonBasic, lpSol, alpha,
 							     rowTimesRays);
+		int logFreq(localModel_->MibSPar_->entry
+			    (MibSParams::logImprovingDirectionFreq));
+		if (logFreq > 0 && intersectionFound && feasImprDirs_.size() > 1 &&
+		    (numChoices_++) % logFreq == 0) {
+		    double *candIneqs = new double[lRows + 2 * lCols];
+		    double *candDir = new double[lCols];
+		    std::vector<double> candAlpha(numNonBasic);
+		    // A direction that blocks no ray marks the node for pruning,
+		    // but logging must not change the search
+		    const bool shouldPrune(localModel_->bS_->shouldPrune_);
+		    for (size_t c = 0; c < feasImprDirs_.size(); c++) {
+			const IMPROVING_DIRECTION &w = feasImprDirs_[c];
+			loadImprovingDirection(w, candIneqs, candDir, lRows, lCols);
+			getAlphaImprovingDirectionIC(extRay, candIneqs, candDir, numStruct,
+						     numNonBasic, lpSol, candAlpha, rowTimesRays);
+			CANDIDATE_CUT cut;
+			cut.numNonzeros = w.idx.size();
+			cut.numIneqs = w.numIneqs;
+			cut.quality = w.quality;
+			measureCut(extRay, isBasic, candAlpha, cut.numBlocked, cut.depth);
+			buildIntersectionCut(candAlpha, isBasic, cstat, numStruct, numCols,
+					     cut.indices, cut.elements, cut.ub);
+			candCuts.push_back(cut);
+		    }
+		    localModel_->bS_->shouldPrune_ = shouldPrune;
+		    delete [] candIneqs;
+		    delete [] candDir;
+		}
 		if (usePool && intersectionFound) {
 		    updateImprovingDirectionPool(lowerLevelSol, depth);
 		}
@@ -750,101 +798,13 @@ MibSCutGenerator::intersectionCuts(BcpsConstraintPool &conPool,
 	}
 	
 	if(intersectionFound){
-	    cnt = 0;
-	    mult = 0;
-
-	    double tmp(0.0);
-	    double cutUb(-1.0);
+	    double cutUb(0.0);
 	    double cutLb(-1 * solver->getInfinity());
-	    double rowRhs;
-	    int rowIndex;
-	
-	    double * tmpValsList = new double[numStruct];
-	    CoinFillN(tmpValsList, numStruct, 0.0);
-	
 	    std::vector<int> indexList;
 	    std::vector<double> valsList;
-		    
-	    for(i = 0; i < numCols; i++){
-		if(isBasic[i] < 1){
-		    if(alpha[cnt] >= 0){
-			if (i < numStruct){
-			    if((solver->isInteger(i)) && ((1/alpha[cnt]) - 1 > etol)){
-				alpha[cnt] = 1.0;
-			    }
-			    tmpValsList[i] += (1/alpha[cnt]);
-			}
-			else{
-			    rowIndex = i - numStruct;
-			    switch(rowsense[rowIndex]){
-			    case 'L':
-				mult = 1;
-				break;
-			    case 'G':
-				mult = -1;
-				break;
-			    case 'E':
-				std::cout
-				    << "MibS cannot currently handle equality constraints." << std::endl;
-				abort();
-				break;
-			    case 'R':
-				std::cout
-				    << "MibS cannot currently handle range constraints." << std::endl;
-				abort();
-				break;
-			    }
-			    rowRhs = mult * solver->getRightHandSide()[rowIndex];
-			    cutUb += rowRhs/alpha[cnt];
-			    for(j = 0; j < numStruct; j++){
-				tmp = mult * matrix->getCoefficient(rowIndex,j);
-			        tmpValsList[j] += -1 * (tmp/alpha[cnt]);
-			    }
-			}
-		    }
-		    cnt ++;
-		}
-	    }
 
-	    for (i = 0; i < numStruct; i++){
-		if(cstat[i] == VAR_AT_LB){
-		    if(fabs(colLb[i] - colUb[i]) < etol){
-			if(colLb[i] > etol){
-			    if(alpha[cnt] >= 0){
-				cutUb += -1 * (colLb[i]/alpha[cnt]);
-				tmpValsList[i] += 1/alpha[cnt];
-			    }
-			}
-			else{
-			    if(alpha[cnt] >= 0){
-				tmpValsList[i] += -1 * (1/alpha[cnt]);
-			    }
-			}
-			cnt ++;
-		    }
-		    else if(colLb[i] > etol){
-			if(alpha[cnt] >= 0){
-			    cutUb += -1 * (colLb[i]/alpha[cnt]);
-			    tmpValsList[i] += 1/alpha[cnt];
-			}
-			cnt ++;
-		    }
-		}
-		else if(cstat[i] == VAR_AT_UB){
-		    if(alpha[cnt] >= 0){
-			cutUb += colUb[i]/alpha[cnt];
-			tmpValsList[i] += -1 * (1/alpha[cnt]);
-		    }
-		    cnt ++;
-		}
-	    }
-
-	    for(i = 0; i < numStruct; i++){
-		if(fabs(tmpValsList[i]) >= etol){
-		    indexList.push_back(i);
-		    valsList.push_back(-1*tmpValsList[i]);
-		}
-	    }
+	    buildIntersectionCut(alpha, isBasic, cstat, numStruct, numCols,
+				 indexList, valsList, cutUb);
 
 	    if(valsList.size() == 0){
 		throw CoinError("An invalid intersection cut is generated (length = 0)",
@@ -883,13 +843,16 @@ MibSCutGenerator::intersectionCuts(BcpsConstraintPool &conPool,
 	    }
 
 	    
-	    delete [] tmpValsList;
 	    indexList.clear();
 	    valsList.clear();
 	}
 
  TERM_INTERSECTIONCUT:
 	solver->disableSimplexInterface();
+
+	if(!candCuts.empty()){
+	    logCandidateCuts(candCuts, depth);
+	}
 
 	delete ws;
 	delete [] lpSol;
@@ -901,6 +864,153 @@ MibSCutGenerator::intersectionCuts(BcpsConstraintPool &conPool,
 	delete[] coef;
 	
 	return numCuts;
+}
+
+//#############################################################################
+void
+MibSCutGenerator::buildIntersectionCut(std::vector<double> alpha,
+				       const int *isBasic, const int *cstat,
+				       int numStruct, int numCols,
+				       std::vector<int> &indexList,
+				       std::vector<double> &valsList,
+				       double &cutUb) const
+{
+    OsiSolverInterface * solver = localModel_->solver();
+    const CoinPackedMatrix * matrix = solver->getMatrixByRow();
+    const char * rowsense = solver->getRowSense();
+    const double * colLb = solver->getColLower();
+    const double * colUb = solver->getColUpper();
+    const double etol(localModel_->etol_);
+    int i, j;
+    int cnt(0), mult(0);
+
+    cutUb = -1.0;
+    double tmp(0.0);
+    double rowRhs;
+    int rowIndex;
+
+    double * tmpValsList = new double[numStruct];
+    CoinFillN(tmpValsList, numStruct, 0.0);
+
+    for(i = 0; i < numCols; i++){
+	if(isBasic[i] < 1){
+	    if(alpha[cnt] >= 0){
+		if (i < numStruct){
+		    if((solver->isInteger(i)) && ((1/alpha[cnt]) - 1 > etol)){
+			alpha[cnt] = 1.0;
+		    }
+		    tmpValsList[i] += (1/alpha[cnt]);
+		}
+		else{
+		    rowIndex = i - numStruct;
+		    switch(rowsense[rowIndex]){
+		    case 'L':
+			mult = 1;
+			break;
+		    case 'G':
+			mult = -1;
+			break;
+		    case 'E':
+			std::cout
+			    << "MibS cannot currently handle equality constraints." << std::endl;
+			abort();
+			break;
+		    case 'R':
+			std::cout
+			    << "MibS cannot currently handle range constraints." << std::endl;
+			abort();
+			break;
+		    }
+		    rowRhs = mult * solver->getRightHandSide()[rowIndex];
+		    cutUb += rowRhs/alpha[cnt];
+		    for(j = 0; j < numStruct; j++){
+			tmp = mult * matrix->getCoefficient(rowIndex,j);
+			tmpValsList[j] += -1 * (tmp/alpha[cnt]);
+		    }
+		}
+	    }
+	    cnt ++;
+	}
+    }
+
+    for (i = 0; i < numStruct; i++){
+	if(cstat[i] == VAR_AT_LB){
+	    if(fabs(colLb[i] - colUb[i]) < etol){
+		if(colLb[i] > etol){
+		    if(alpha[cnt] >= 0){
+			cutUb += -1 * (colLb[i]/alpha[cnt]);
+			tmpValsList[i] += 1/alpha[cnt];
+		    }
+		}
+		else{
+		    if(alpha[cnt] >= 0){
+			tmpValsList[i] += -1 * (1/alpha[cnt]);
+		    }
+		}
+		cnt ++;
+	    }
+	    else if(colLb[i] > etol){
+		if(alpha[cnt] >= 0){
+		    cutUb += -1 * (colLb[i]/alpha[cnt]);
+		    tmpValsList[i] += 1/alpha[cnt];
+		}
+		cnt ++;
+	    }
+	}
+	else if(cstat[i] == VAR_AT_UB){
+	    if(alpha[cnt] >= 0){
+		cutUb += colUb[i]/alpha[cnt];
+		tmpValsList[i] += -1 * (1/alpha[cnt]);
+	    }
+	    cnt ++;
+	}
+    }
+
+    for(i = 0; i < numStruct; i++){
+	if(fabs(tmpValsList[i]) >= etol){
+	    indexList.push_back(i);
+	    valsList.push_back(-1*tmpValsList[i]);
+	}
+    }
+
+    delete [] tmpValsList;
+}
+
+//#############################################################################
+void
+MibSCutGenerator::logCandidateCuts(const std::vector<CANDIDATE_CUT> &cuts,
+				   int nodeDepth) const
+{
+    OsiSolverInterface * solver = localModel_->solver();
+    const double bound(solver->getObjSense() * solver->getObjValue());
+
+    for(size_t c = 0; c < cuts.size(); c++){
+	const CANDIDATE_CUT &cut = cuts[c];
+	std::cout << "IDCAND " << numChoices_ << " " << nodeDepth << " " << c
+		  << " " << cuts.size() << " " << cut.numNonzeros
+		  << " " << cut.numIneqs << " " << cut.quality
+		  << " " << cut.numBlocked << " " << cut.depth << " " << bound
+		  << " ";
+	if(cut.indices.empty()){
+	    // No ray is blocked, so the cut removes the whole cone
+	    std::cout << "inf" << std::endl;
+	    continue;
+	}
+	OsiSolverInterface * cutSolver = solver->clone();
+	cutSolver->messageHandler()->setLogLevel(0);
+	cutSolver->addRow(static_cast<int>(cut.indices.size()), &cut.indices[0],
+			  &cut.elements[0], -1 * cutSolver->getInfinity(),
+			  cut.ub);
+	cutSolver->resolve();
+	if(cutSolver->isProvenPrimalInfeasible()){
+	    std::cout << "inf" << std::endl;
+	}
+	else{
+	    std::cout << cutSolver->getObjSense() * cutSolver->getObjValue()
+		      << std::endl;
+	}
+	delete cutSolver;
+    }
 }
 
 //#############################################################################
@@ -6944,22 +7054,6 @@ makeImprovingDirection(const double *w, const double *G2w, int lRows, int lCols)
   dir.numIneqs = dir.uselessIneqsVals.size();
 
   return dir;
-}
-
-//#############################################################################
-/** Write w in the dense arrays that the cut is built from **/
-static void
-loadImprovingDirection(const IMPROVING_DIRECTION &w, double *uselessIneqs,
-                       double *improvingDir, int lRows, int lCols)
-{
-  CoinZeroN(uselessIneqs, lRows + 2 * lCols);
-  CoinZeroN(improvingDir, lCols);
-  for (size_t i = 0; i < w.idx.size(); i++){
-    improvingDir[w.idx[i]] = w.vals[i];
-  }
-  for (size_t i = 0; i < w.uselessIneqsIdx.size(); i++){
-    uselessIneqs[w.uselessIneqsIdx[i]] = w.uselessIneqsVals[i];
-  }
 }
 
 //#############################################################################

@@ -102,6 +102,7 @@ class MibSParams : public AlpsParameterSet {
      useImprovingDirectionPool,
      maxImprovingDirectionPoolSize,
      improvingDirectionPoolDepthUb,
+     logImprovingDirectionFreq,
      newPureIntCutDepthLb,
      newPureIntCutDepthUb,
      boundCutOptimalType,

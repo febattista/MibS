@@ -109,6 +109,8 @@ MibS_auxiliaryInfoFile @top_srcdir@/data/general/random/int0sum_i0_10.aux
 #MibS_useImprovingDirectionPool       0
 #MibS_maxImprovingDirectionPoolSize   50
 #MibS_improvingDirectionPoolDepthUb   -1
+##### Compare the cuts of all directions at every n-th point (0: off, slow)
+#MibS_logImprovingDirectionFreq       0
 #MibS_useHypecubeIC                   1
 #MibS_useBoundCut                     1
 #MibS_boundCutOptimal                 1

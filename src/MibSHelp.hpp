@@ -63,6 +63,18 @@ struct IMPROVING_DIRECTION {
     }
 };
 
+/** The cut from one of the directions found at a point, and its measures **/
+struct CANDIDATE_CUT {
+    size_t numNonzeros;
+    double numIneqs;
+    double quality;
+    int numBlocked;
+    double depth;
+    std::vector<int> indices;
+    std::vector<double> elements;
+    double ub;
+};
+
 struct ID_STATISTICS {
     int fracCalls;
     int intCalls;
