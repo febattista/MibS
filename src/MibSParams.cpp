@@ -235,6 +235,9 @@ MibSParams::createKeywordList() {
    keys_.push_back(make_pair(std::string("MibS_maxImprovingDirectionPoolSize"),
               AlpsParameter(AlpsIntPar, maxImprovingDirectionPoolSize)));
 
+   keys_.push_back(make_pair(std::string("MibS_improvingDirectionPoolDepthUb"),
+              AlpsParameter(AlpsIntPar, improvingDirectionPoolDepthUb)));
+
    //solve lower-level Parameters
    keys_.push_back(make_pair(std::string("MibS_solveSecondLevelEveryIteration"),
 			     AlpsParameter(AlpsIntPar, solveSecondLevelEveryIteration)));
@@ -477,6 +480,8 @@ MibSParams::setDefaultEntries() {
    setEntry(useImprovingDirectionPool, PARAM_OFF);
 
    setEntry(maxImprovingDirectionPoolSize, PARAM_NOTSET);
+
+   setEntry(improvingDirectionPoolDepthUb, -1);
 
    //====================================================
 

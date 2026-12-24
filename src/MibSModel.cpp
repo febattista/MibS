@@ -4092,8 +4092,12 @@ MibSModel::adjustParameters()
       if (paramValue < 1){
          // Param not set or invalid.
          // Set a default value
-         paramValue = 200;
+         paramValue = 50;
          MibSPar()->setEntry(MibSParams::maxImprovingDirectionPoolSize, paramValue);
+      }
+      // Also the limit on the directions taken from the pool at a point
+      if (MibSPar_->entry(MibSParams::maxFeasImprovingDirections) < 1){
+         MibSPar()->setEntry(MibSParams::maxFeasImprovingDirections, 10);
       }
       // Preallocate enough space for seenImprovingDirections
       seenImprovingDirections.reserve(paramValue + 
@@ -4543,7 +4547,7 @@ MibSModel::printProblemInfo(){
       if (paramValue < 1){
          // Param not set or invalid.
          // Set a default value
-         paramValue = 200;
+         paramValue = 50;
          MibSPar()->setEntry(MibSParams::maxImprovingDirectionPoolSize, paramValue);
       }
       // Preallocate enough space for seenImprovingDirections
@@ -4578,10 +4582,14 @@ void MibSModel::printStatistics(){
       << " successful out of " << cutStats.localSearchCalls << std::endl
       << "Improving direction MILP " << cutStats.MILPSuccess  
       << " successful out of " << cutStats.MILPCalls << std::endl
+      << "Improving direction pool " << cutStats.poolSuccess
+      << " successful out of " << cutStats.poolCalls << std::endl
       << "Local Search CPU time spent: " << cutStats.cpuLocalSearch << std::endl
       << "MILP CPU time spent: " << cutStats.cpuMILP << std::endl
+      << "Pool CPU time spent: " << cutStats.cpuPool << std::endl
       << "Interesection found " << cutStats.intersectionSuccess << " times out of " 
-      << cutStats.MILPSuccess + cutStats.localSearchSuccess << std::endl
+      << cutStats.MILPSuccess + cutStats.localSearchSuccess +
+         cutStats.poolSuccess << std::endl
       << "================================================" << std::endl;
    }
 }
