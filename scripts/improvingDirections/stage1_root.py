@@ -16,3 +16,6 @@ scenarios = {'today': {**root, **SPARSEST},
              'rays': {**root, **FEWEST_RAYS},
              'random': {**root, **RANDOM}}
 commonParams, wallLimit = limits(600)
+
+scheduler = "pbs"
+qsubOptions = ["-q", "short", "-l", "nodes=1:ppn=1,walltime=01:15:00,pmem=15gb,vmem=15gb"]

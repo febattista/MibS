@@ -15,3 +15,6 @@ scenarios = {'default': MIBS,
              'idic-' + BASELINE: {**MIBS_IDIC, **SETTINGS[BASELINE]},
              'idic-' + BEST: {**MIBS_IDIC, **SETTINGS[BEST]}}
 commonParams, wallLimit = limits()
+
+scheduler = "pbs"
+qsubOptions = ["-q", "short", "-l", "nodes=1:ppn=1,walltime=01:15:00,pmem=15gb,vmem=15gb"]
