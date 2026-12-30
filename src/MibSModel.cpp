@@ -4169,10 +4169,6 @@ MibSModel::adjustParameters()
          paramValue = 50;
          MibSPar()->setEntry(MibSParams::maxImprovingDirectionPoolSize, paramValue);
       }
-      // Also the limit on the directions taken from the pool at a point
-      if (MibSPar_->entry(MibSParams::maxFeasImprovingDirections) < 1){
-         MibSPar()->setEntry(MibSParams::maxFeasImprovingDirections, 10);
-      }
       // Preallocate enough space for seenImprovingDirections
       seenImprovingDirections.reserve(paramValue + 
                MibSPar_->entry(MibSParams::maxFeasImprovingDirections) + 5);

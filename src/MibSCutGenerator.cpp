@@ -7143,8 +7143,6 @@ MibSCutGenerator::findImprovingDirectionInPool(double *uselessIneqs,
   const int lRows(localModel_->getLowerRowNum());
   const int *lColInd(localModel_->getLowerColInd());
   const int *lRowInd(localModel_->getLowerRowInd());
-  const size_t maxFeasIDs(localModel_->MibSPar_->entry
-                          (MibSParams::maxFeasImprovingDirections));
 
   /** Slacks of the lower-level rows, upper bounds, and lower bounds **/
   std::vector<double> slack(lRows + 2 * lCols);
@@ -7163,11 +7161,11 @@ MibSCutGenerator::findImprovingDirectionInPool(double *uselessIneqs,
     slack[lRows + lCols + i] = lpSol[col] - localModel_->getOrigColLb()[col];
   }
 
-  /** Directions that are feasible here, best scores first **/
+  /** Directions that are feasible here **/
   // The LP solution satisfies the lower-level constraints and all directions
   // in the pool are improving, so only the constraints that a direction moves
   // towards have to be checked. These are the ones stored with it.
-  for (size_t p = 0; p < pool.size() && feasImprDirs_.size() < maxFeasIDs; p++){
+  for (size_t p = 0; p < pool.size(); p++){
     const IMPROVING_DIRECTION &w = pool[p];
     bool isFeasible(true);
     for (size_t i = 0; i < w.uselessIneqsIdx.size() && isFeasible; i++){
