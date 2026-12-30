@@ -75,7 +75,7 @@ Four instances with every Stage 2 setting and a limit of 10 seconds, in a direct
 their own:
 
 ```
-ID_TIME=10 ID_OUT=/tmp/id-test coinbench run stage2_iblp.py --jobs 4 --limit 48
+ID_TIME=10 ID_OUT=/tmp/id-test coinbench run stage2_iblp.py --jobs 4 --limit 56
 ID_OUT=/tmp/id-test python analyze.py compare stage2_iblp
 ```
 
@@ -91,8 +91,8 @@ coinbench run stage2_iblp.py --jobs 8
 coinbench run stage2_interd.py --jobs 8
 ```
 
-Then set `BEST` in `stage3_iblp.py` and `stage3_interd.py` to the best settings of Stage 2,
-and run
+`BEST` in `stage3_iblp.py` and `stage3_interd.py` is the setting proposed as the default after
+Stage 2. Run Stage 3 with
 
 ```
 coinbench run stage3_iblp.py --jobs 8
@@ -103,12 +103,13 @@ coinbench run stage3_interd.py --jobs 8
 |---|---|---|---|---|
 | `stage1_points` | today's search | all 676 | 676 | at most 23 |
 | `stage1_root` | 3 choices | 277 IBLPs | 831 | at most 138 |
-| `stage2_iblp` | 12 | 167 solved IBLPs, 5 orders | 10020 | 565 |
-| `stage2_interd` | 5 | 374 solved interdiction, 5 orders | 9350 | 769 |
+| `stage2_iblp` | 14 | 167 solved IBLPs, 5 orders | 11690 | 409 |
+| `stage2_interd`, `stage2_interd04` | 5, 1 | 374 solved interdiction, 5 orders | 11220 | 736 |
 | `stage3_iblp` | 3 | the same IBLPs, and the other 110 once | 2835 | 415 |
 | `stage3_interd` | 3 | as in Stage 2 | 5610 | 232 |
 
-The CPU-hours of Stages 2 and 3 are estimates from the run times of the ID paper. The solved
+The CPU-hours of Stage 2 are measured, and those of Stage 3 are estimates from the run times of
+the ID paper. `stage2_iblp_repair` runs only the last two settings of `stage2_iblp`. The solved
 instances are those that at least one setting solved there (`lists/`).
 
 - **Jobs:** use at most one job per physical core, and leave the machine alone meanwhile,
@@ -150,8 +151,11 @@ coinbench check $(for s in $ID_OUT/stage2_iblp/mibs/*; do echo $(basename $s)=$s
 
 ## Things to keep in mind
 
-- Rows 1 to 11 of `SETTINGS` in `idCommon.py` are those of the note. Row 12 is new: rows 9 and
-  10 change both `k` and the search with respect to row 2, and row 12 changes only the search.
+- The rows of `SETTINGS` in `idCommon.py` are those of the note.
+- Stage 2 ran on a build (326cae0) that differs from the current one in two points. The search
+  in the pool stopped after 10 feasible directions, and now it checks all. An intersection cut
+  whose coefficients are all below the tolerance stopped MibS with the error "length = 0", and
+  now it is discarded.
 - On pure integer IBLPs, the default of MibS 1.3 already generates IDICs, from the directions
   that the MILP finds. So `default` in `stage3_iblp` corresponds to "MibS IDIC-MILP" in the ID
   paper, not to "MibS (default)".

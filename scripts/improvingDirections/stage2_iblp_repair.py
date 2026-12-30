@@ -3,7 +3,7 @@
 k. Everything else is as in stage2_iblp.py, and the results go next to its results."""
 
 from stage2_iblp import *
-from idCommon import IDBC, POOL, SETTINGS
+from idCommon import IDBC, SETTINGS
 
-scenarios = {"13-k2-rays-repair-pool": {**IDBC, **SETTINGS["12-k2-rays-repair"], **POOL},
-             "14-k3-rays-repair-pool": {**IDBC, **SETTINGS["09-k3-rays"], **POOL}}
+scenarios = {name: {**IDBC, **SETTINGS[name]}
+             for name in ("13-k2-rays-repair-pool", "14-k3-rays-repair-pool")}

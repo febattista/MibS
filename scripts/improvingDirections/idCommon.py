@@ -148,8 +148,11 @@ SETTINGS = {
     '09-k3-rays': {**localSearch(3, 10), **FEWEST_RAYS, **REPAIR},
     '10-k5-rays': {**localSearch(5, 10), **FEWEST_RAYS, **REPAIR},
     '11-milp': {'MibS_improvingDirectionType': 0},
-    # Not in the note: rows 9 and 10 change both k and the search with respect to
-    # row 2, and this one separates the two
+    # Rows 9 and 10 change both k and the search with respect to row 2, and this one
+    # separates the two
     '12-k2-rays-repair': {**localSearch(2, 10), **FEWEST_RAYS, **REPAIR},
+    # Rows 12 and 9 with the pool
+    '13-k2-rays-repair-pool': {**localSearch(2, 10), **FEWEST_RAYS, **REPAIR, **POOL},
+    '14-k3-rays-repair-pool': {**localSearch(3, 10), **FEWEST_RAYS, **REPAIR, **POOL},
 }
 BASELINE = '01-today'

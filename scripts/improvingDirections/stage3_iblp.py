@@ -5,8 +5,9 @@ from idCommon import (BASELINE, IBLP, IBLP_UNSOLVED, MIBS, MIBS_IDIC, SETTINGS,
                       limitMemory, limits, listFile, mibsVersions, original, output,
                       reordered)
 
-# The best setting of Stage 2 on IBLPs: change it once Stage 2 is done
-BEST = '05-rays-pool'
+# The setting proposed as the default after Stage 2. There, k = 3 and k = 2 were equally
+# good with the pool, and k = 3 is better on interdiction problems
+BEST = '14-k3-rays-repair-pool'
 
 limitMemory()
 outputDir = output('stage3_iblp')
